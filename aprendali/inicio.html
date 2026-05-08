@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Login - Sistema de Chamados</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            background-image: 
+                radial-gradient(at 40% 20%, hsla(228, 100%, 74%, 0.05) 0px, transparent 50%),
+                radial-gradient(at 80% 0%, hsla(189, 100%, 56%, 0.05) 0px, transparent 50%),
+                radial-gradient(at 40% 100%, hsla(355, 100%, 93%, 0.05) 0px, transparent 50%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Efeito de linhas 3D estilo Superix */
+        .superix-lines-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            perspective: 1200px;
+            transform-style: preserve-3d;
+        }
+
+        .grid-3d {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+        }
+
+        .line-horizontal, .line-vertical {
+            position: absolute;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(79, 70, 229, 0.3) 20%, 
+                rgba(124, 58, 237, 0.5) 50%, 
+                rgba(79, 70, 229, 0.3) 80%, 
+                transparent 100%);
+            transform-origin: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .line-horizontal {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(79, 70, 229, 0.2) 20%, 
+                rgba(124, 58, 237, 0.4) 50%, 
+                rgba(79, 70, 229, 0.2) 80%, 
+                transparent 100%);
+        }
+
+        .line-vertical {
+            width: 1px;
+            height: 100%;
+            background: linear-gradient(0deg, 
+                transparent 0%, 
+                rgba(79, 70, 229, 0.2) 20%, 
+                rgba(124, 58, 237, 0.4) 50%, 
+                rgba(79, 70, 229, 0.2) 80%, 
+                transparent 100%);
+        }
+
+        .floating-line {
+            position: absolute;
+            background: linear-gradient(45deg, 
+                rgba(79, 70, 229, 0.6) 0%, 
+                rgba(124, 58, 237, 0.4) 50%, 
+                rgba(79, 70, 229, 0.6) 100%);
+            border-radius: 2px;
+            box-shadow: 
+                0 0 20px rgba(79, 70, 229, 0.3),
+                0 0 40px rgba(124, 58, 237, 0.2);
+            transform-origin: center;
+            transition: all 0.1s ease;
+        }
+
+        .intersection-point {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: radial-gradient(circle, 
+                rgba(79, 70, 229, 0.8) 0%, 
+                rgba(124, 58, 237, 0.4) 50%, 
+                transparent 100%);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { 
+                opacity: 0.4; 
+                transform: translate(-50%, -50%) scale(1); 
+            }
+            50% { 
+                opacity: 0.8; 
+                transform: translate(-50%, -50%) scale(1.5); 
+            }
+        }
+
+        /* Linhas dinâmicas seguindo o mouse */
+        .mouse-trail-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            perspective: 1000px;
+        }
+
+        .mouse-trail-line {
+            position: absolute;
+            background: linear-gradient(45deg, 
+                rgba(79, 70, 229, 0.8) 0%, 
+                rgba(124, 58, 237, 0.6) 50%, 
+                rgba(79, 70, 229, 0.8) 100%);
+            border-radius: 2px;
+            transform-origin: center;
+            box-shadow: 
+                0 0 15px rgba(79, 70, 229, 0.4),
+                0 0 30px rgba(124, 58, 237, 0.3);
+            animation: trailFade 2s ease-out forwards;
+        }
+
+        @keyframes trailFade {
+            0% {
+                opacity: 0.8;
+                transform: scale(1) rotateZ(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.5) rotateZ(180deg);
+            }
+        }
+
+        .mouse-connecting-line {
+            position: absolute;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(79, 70, 229, 0.6) 50%, 
+                transparent 100%);
+            height: 2px;
+            transform-origin: left center;
+            transition: all 0.1s ease;
+            border-radius: 1px;
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.3);
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .login-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4f46e5, #06b6d4, #10b981);
+            opacity: 0.8;
+        }
+
+        .logo {
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .logo h1 {
+            color: #1e293b;
+            font-size: 2.75em;
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #1e293b 0%, #4f46e5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo p {
+            color: #64748b;
+            font-size: 1em;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 28px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #374151;
+            font-weight: 600;
+            font-size: 0.875em;
+            letter-spacing: 0.025em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #fafafa;
+            color: #1e293b;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .form-group input::placeholder {
+            color: #9ca3af;
+        }
+
+        .form-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .checkbox-input {
+            width: 18px;
+            height: 18px;
+            accent-color: #4f46e5;
+        }
+
+        .checkbox-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: 0.025em;
+            margin-top: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-login::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-login:hover::before {
+            left: 100%;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 20px 25px -5px rgba(79, 70, 229, 0.3),
+                0 10px 10px -5px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .btn-login:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .alert {
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            font-weight: 600;
+            display: none;
+            font-size: 0.875em;
+            border: 1px solid;
+        }
+
+        .alert-success {
+            background-color: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+
+        .alert-error {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+            color: #dc2626;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 16px;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid #e5e7eb;
+            border-top: 3px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .forgot-password {
+            margin-top: 32px;
+            text-align: center;
+        }
+
+        .forgot-password a {
+            color: #4f46e5;
+            text-decoration: none;
+            font-size: 0.875em;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .forgot-password a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -2px;
+            left: 50%;
+            background-color: #4f46e5;
+            transition: all 0.2s ease;
+            transform: translateX(-50%);
+        }
+
+        .forgot-password a:hover::after {
+            width: 100%;
+        }
+
+        .forgot-password a:hover {
+            color: #7c3aed;
+        }
+
+        .version {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.75em;
+            font-weight: 600;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 40px 32px;
+                margin: 16px;
+                border-radius: 20px;
+            }
+
+            .logo h1 {
+                font-size: 2.25em;
+            }
+
+            .form-group input {
+                padding: 14px 16px;
+            }
+
+            .btn-login {
+                padding: 16px;
+            }
+
+            .floating-line, .mouse-trail-line {
+                height: 20px !important;
+            }
+        }
+
+        /* Animation de entrada */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-container {
+            animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body>
+    <!-- Container das linhas 3D estilo Superix -->
+    <div class="superix-lines-container">
+        <div class="grid-3d"></div>
+    </div>
+
+    <!-- Container das linhas seguindo o mouse -->
+    <div class="mouse-trail-container"></div>
+
+    <div class="login-container">
+        <div class="logo">
+            <h1>AprendAli</h1>
+            <p>Plataforma de Ensino</p>
+        </div>
+
+        <div class="alert alert-error" id="errorMessage" style="display: none;"></div>
+        <div class="alert alert-success" id="successMessage" style="display: none;"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="usuario">Usuário ou E-mail</label>
+                <input type="text" id="usuario" name="usuario" required placeholder="Digite seu e-mail ou usuário">
+            </div>
+
+            <div class="form-group">
+                <label for="senha">Senha</label>
+                <input type="password" id="senha" name="senha" required placeholder="••••••••">
+            </div>
+
+            <div class="form-checkbox" style="margin-bottom: 20px;">
+                <input type="checkbox" id="lembrar" class="checkbox-input">
+                <label for="lembrar" class="checkbox-label">Lembrar-me neste dispositivo</label>
+            </div>
+
+            <button type="submit" class="btn-login" id="loginButton">
+                <i class="fas fa-sign-in-alt" id="loginIcon"></i>
+                <div class="loading" id="loadingSpinner"></div>
+                <span id="loginText">Entrar</span>
+            </button>
+        </form>
+
+        <div class="forgot-password">
+            <a href="#" onclick="mostrarAjuda()">Esqueci minha senha</a>
+        </div>
+    </div>
+
+    <div class="version">v1.0</div>
+
+    <script>
+        // Variáveis globais
+        const gridContainer = document.querySelector('.grid-3d');
+        const mouseTrailContainer = document.querySelector('.mouse-trail-container');
+        let mouseX = 0;
+        let mouseY = 0;
+        let previousMouseX = 0;
+        let previousMouseY = 0;
+        let gridLines = [];
+        let floatingLines = [];
+        let intersectionPoints = [];
+        let connectingLines = [];
+
+        // Criar grid de linhas (efeito Superix)
+        function createSuperixGrid() {
+            const spacing = 120;
+            const horizontalLines = Math.ceil(window.innerHeight / spacing);
+            const verticalLines = Math.ceil(window.innerWidth / spacing);
+
+            // Criar linhas horizontais
+            for (let i = 0; i < horizontalLines; i++) {
+                const line = document.createElement('div');
+                line.className = 'line-horizontal';
+                line.style.top = (i * spacing) + 'px';
+                line.style.left = '0';
+                gridContainer.appendChild(line);
+                gridLines.push({
+                    element: line,
+                    type: 'horizontal',
+                    index: i,
+                    originalY: i * spacing
+                });
+            }
+
+            // Criar linhas verticais
+            for (let i = 0; i < verticalLines; i++) {
+                const line = document.createElement('div');
+                line.className = 'line-vertical';
+                line.style.left = (i * spacing) + 'px';
+                line.style.top = '0';
+                gridContainer.appendChild(line);
+                gridLines.push({
+                    element: line,
+                    type: 'vertical',
+                    index: i,
+                    originalX: i * spacing
+                });
+            }
+
+            // Criar pontos de intersecção
+            for (let i = 0; i < horizontalLines; i++) {
+                for (let j = 0; j < verticalLines; j++) {
+                    const point = document.createElement('div');
+                    point.className = 'intersection-point';
+                    point.style.left = (j * spacing) + 'px';
+                    point.style.top = (i * spacing) + 'px';
+                    gridContainer.appendChild(point);
+                    intersectionPoints.push({
+                        element: point,
+                        originalX: j * spacing,
+                        originalY: i * spacing
+                    });
+                }
+            }
+        }
+
+        // Criar linhas flutuantes
+        function createFloatingLines() {
+            const numberOfLines = 8;
+            
+            for (let i = 0; i < numberOfLines; i++) {
+                const line = document.createElement('div');
+                line.className = 'floating-line';
+                
+                const width = Math.random() * 100 + 50;
+                const height = 2;
+                const x = Math.random() * (window.innerWidth - width);
+                const y = Math.random() * window.innerHeight;
+                
+                line.style.width = width + 'px';
+                line.style.height = height + 'px';
+                line.style.left = x + 'px';
+                line.style.top = y + 'px';
+                line.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                gridContainer.appendChild(line);
+                floatingLines.push({
+                    element: line,
+                    originalX: x,
+                    originalY: y,
+                    width: width,
+                    height: height,
+                    speed: Math.random() * 0.3 + 0.1
+                });
+            }
+        }
+
+        // Criar linhas de conexão dinâmicas
+        function createConnectingLines() {
+            const numberOfConnections = 3;
+            
+            for (let i = 0; i < numberOfConnections; i++) {
+                const line = document.createElement('div');
+                line.className = 'mouse-connecting-line';
+                mouseTrailContainer.appendChild(line);
+                connectingLines.push({
+                    element: line,
+                    targetX: Math.random() * window.innerWidth,
+                    targetY: Math.random() * window.innerHeight,
+                    speed: Math.random() * 0.1 + 0.05
+                });
+            }
+        }
+
+        // Criar linha de rastro do mouse
+        function createMouseTrail() {
+            const trail = document.createElement('div');
+            trail.className = 'mouse-trail-line';
+            
+            const width = Math.random() * 60 + 20;
+            const height = Math.random() * 3 + 1;
+            const rotation = Math.random() * 360;
+            
+            trail.style.width = width + 'px';
+            trail.style.height = height + 'px';
+            trail.style.left = mouseX + 'px';
+            trail.style.top = mouseY + 'px';
+            trail.style.transform = `rotate(${rotation}deg)`;
+            
+            mouseTrailContainer.appendChild(trail);
+            
+            // Remover após animação
+            setTimeout(() => {
+                trail.remove();
+            }, 2000);
+        }
+
+        // Movimento do mouse
+        document.addEventListener('mousemove', (e) => {
+            previousMouseX = mouseX;
+            previousMouseY = mouseY;
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            // Efeito 3D no grid
+            const rotateX = (mouseY - window.innerHeight / 2) * 0.01;
+            const rotateY = (mouseX - window.innerWidth / 2) * 0.01;
+            
+            gridContainer.style.transform = `
+                perspective(1200px) 
+                rotateX(${rotateX}deg) 
+                rotateY(${rotateY}deg)
+                translateZ(0px)
+            `;
+            
+            // Animar linhas do grid
+            gridLines.forEach(lineData => {
+                const line = lineData.element;
+                const distance = lineData.type === 'horizontal' 
+                    ? Math.abs(mouseY - lineData.originalY)
+                    : Math.abs(mouseX - lineData.originalX);
+                
+                const proximity = Math.max(0, 1 - distance / 200);
+                const scale = 1 + proximity * 0.5;
+                const opacity = 0.3 + proximity * 0.7;
+                
+                line.style.transform = `scale(${scale})`;
+                line.style.opacity = opacity;
+            });
+            
+            // Animar pontos de intersecção
+            intersectionPoints.forEach(pointData => {
+                const point = pointData.element;
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - pointData.originalX, 2) + 
+                    Math.pow(mouseY - pointData.originalY, 2)
+                );
+                
+                const proximity = Math.max(0, 1 - distance / 150);
+                const scale = 1 + proximity * 2;
+                const opacity = 0.4 + proximity * 0.6;
+                
+                point.style.transform = `translate(-50%, -50%) scale(${scale})`;
+                point.style.opacity = opacity;
+            });
+            
+            // Animar linhas flutuantes
+            floatingLines.forEach(lineData => {
+                const line = lineData.element;
+                const deltaX = (mouseX - lineData.originalX) * lineData.speed * 0.1;
+                const deltaY = (mouseY - lineData.originalY) * lineData.speed * 0.1;
+                
+                const newX = lineData.originalX + deltaX;
+                const newY = lineData.originalY + deltaY;
+                
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - newX, 2) + 
+                    Math.pow(mouseY - newY, 2)
+                );
+                
+                const proximity = Math.max(0, 1 - distance / 300);
+                const rotationOffset = proximity * 30;
+                
+                line.style.transform = `
+                    translate(${newX - lineData.originalX}px, ${newY - lineData.originalY}px) 
+                    rotate(${rotationOffset}deg)
+                    translateZ(${proximity * 20}px)
+                `;
+                line.style.opacity = 0.6 + proximity * 0.4;
+            });
+
+            // Animar linhas de conexão
+            connectingLines.forEach(lineData => {
+                const line = lineData.element;
+                const deltaX = mouseX - lineData.targetX;
+                const deltaY = mouseY - lineData.targetY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                const angle = Math.atan2(deltaY, deltaX) * 180 / Math.PI;
+                
+                line.style.left = lineData.targetX + 'px';
+                line.style.top = lineData.targetY + 'px';
+                line.style.width = distance + 'px';
+                line.style.transform = `rotate(${angle}deg)`;
+                line.style.opacity = Math.max(0.1, 1 - distance / 400);
+                
+                // Atualizar posição do alvo
+                lineData.targetX += (mouseX - lineData.targetX) * lineData.speed;
+                lineData.targetY += (mouseY - lineData.targetY) * lineData.speed;
+            });
+        });
+
+        // Criar rastro apenas quando o mouse se move
+        let trailTimer;
+        document.addEventListener('mousemove', () => {
+            clearTimeout(trailTimer);
+            trailTimer = setTimeout(() => {
+                createMouseTrail();
+            }, 50);
+        });
+
+        // Efeito de clique
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.login-container')) return;
+            
+            // Criar ondas de energia no grid
+            for (let i = 0; i < 6; i++) {
+                const wave = document.createElement('div');
+                wave.className = 'floating-line';
+                
+                const size = Math.random() * 80 + 40;
+                wave.style.width = size + 'px';
+                wave.style.height = '2px';
+                wave.style.left = (e.clientX - size/2) + 'px';
+                wave.style.top = e.clientY + 'px';
+                wave.style.transform = `rotate(${i * 60}deg)`;
+                wave.style.opacity = '0.8';
+                wave.style.animation = 'pulse 1s ease-out forwards';
+                
+                gridContainer.appendChild(wave);
+                
+                setTimeout(() => {
+                    wave.remove();
+                }, 1000);
+            }
+
+            // Criar explosão de linhas de rastro
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => {
+                    const trail = document.createElement('div');
+                    trail.className = 'mouse-trail-line';
+                    
+                    const width = Math.random() * 80 + 30;
+                    const height = Math.random() * 3 + 1;
+                    const offsetX = (Math.random() - 0.5) * 100;
+                    const offsetY = (Math.random() - 0.5) * 100;
+                    const rotation = Math.random() * 360;
+                    
+                    trail.style.width = width + 'px';
+                    trail.style.height = height + 'px';
+                    trail.style.left = (e.clientX + offsetX) + 'px';
+                    trail.style.top = (e.clientY + offsetY) + 'px';
+                    trail.style.transform = `rotate(${rotation}deg)`;
+                    trail.style.opacity = '0.8';
+                    
+                    mouseTrailContainer.appendChild(trail);
+                    
+                    setTimeout(() => {
+                        trail.remove();
+                    }, 2000);
+                }, i * 100);
+            }
+        });
+
+        // Recriar tudo ao redimensionar
+        window.addEventListener('resize', () => {
+            gridContainer.innerHTML = '';
+            mouseTrailContainer.innerHTML = '';
+            gridLines = [];
+            floatingLines = [];
+            intersectionPoints = [];
+            connectingLines = [];
+            createSuperixGrid();
+            createFloatingLines();
+            createConnectingLines();
+        });
+
+        // Inicializar tudo
+        createSuperixGrid();
+        createFloatingLines();
+        createConnectingLines();
+
+        // Código original do formulário
+        const loginForm = document.getElementById('loginForm');
+        const loginButton = document.getElementById('loginButton');
+        const loginIcon = document.getElementById('loginIcon');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const loginText = document.getElementById('loginText');
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await realizarLogin();
+        });
+
+        async function realizarLogin() {
+            try {
+                mostrarCarregamento(true);
+                const usuario = document.getElementById('usuario').value.trim();
+                const senha = document.getElementById('senha').value;
+                const lembrar = document.getElementById('lembrar').checked;
+
+                if (!usuario || !senha) {
+                    mostrarErro('Por favor, preencha todos os campos.');
+                    return;
+                }
+
+                const response = await fetch('auth/login.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, senha, lembrar })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    mostrarSucesso(`Bem-vindo, ${data.usuario.nome || 'usuário'}!`);
+                    setTimeout(() => {
+                        window.location.href = data.redirect || 'index.php';
+                    }, 1500);
+                } else {
+                    mostrarErro(data.message || 'Credenciais inválidas.');
+                }
+
+            } catch (error) {
+                console.error(error);
+                mostrarErro('Erro de conexão com o servidor.');
+            } finally {
+                mostrarCarregamento(false);
+            }
+        }
+
+        function mostrarCarregamento(mostrar) {
+            loginButton.disabled = mostrar;
+            loginIcon.style.display = mostrar ? 'none' : 'inline-block';
+            loadingSpinner.style.display = mostrar ? 'inline-block' : 'none';
+            loginText.textContent = mostrar ? 'Verificando...' : 'Entrar';
+        }
+
+        function mostrarErro(mensagem) {
+            errorMessage.textContent = mensagem;
+            errorMessage.style.display = 'block';
+            successMessage.style.display = 'none';
+            setTimeout(() => errorMessage.style.display = 'none', 5000);
+        }
+
+        function mostrarSucesso(mensagem) {
+            successMessage.textContent = mensagem;
+            successMessage.style.display = 'block';
+            errorMessage.style.display = 'none';
+        }
+
+        function mostrarAjuda() {
+            alert('Para suporte técnico:\n\nEmail: suporte@sistema.com\nTelefone: (21) 1234-5678');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (sessionStorage.getItem('usuario_logado')) {
+                window.location.href = 'index.php';
+            }
+            document.getElementById('usuario').focus();
+        });
+    </script>
+</body>
+</html>
